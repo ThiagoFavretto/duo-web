@@ -8,9 +8,9 @@ export function Adversario({ top, players, vezJogador }) {
       <>
         {players.map((player, indexP) => (
           <Content key={indexP} vez={player.id == vezJogador}>
-            <Nome>{player.nick} <NumeroCartas>{player.quantidadeCartas || 7}</NumeroCartas></Nome>
+            <Nome>{player.nick} <NumeroCartas>{player.quantidadeCartas ?? 7}</NumeroCartas></Nome>
             <TotalCards>
-              {Array.from({ length: player.quantidadeCartas && player.quantidadeCartas <= 7 ? player.quantidadeCartas : 7 }).map((_, index) => (
+              {Array.from({ length: Math.min(player.quantidadeCartas ?? 7, 7) }).map((_, index) => (
                 <Card key={index} size={size}>
                   <Oval size={size}>
                     <UnoText size={size}>DUO</UnoText>

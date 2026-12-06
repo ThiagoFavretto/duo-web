@@ -15,8 +15,8 @@ export function Login() {
       setLoading(true);
       const data = await criarService(nick);
 
-      localStorage.setItem("codigoJogador", data.codigoJogador);
-      localStorage.setItem("nick", nick);
+      sessionStorage.setItem("codigoJogador", data.codigoJogador);
+      sessionStorage.setItem("nick", nick);
 
       navigate(`/sala/${data.codigoSala}`, {
         state: { criar: true }
@@ -34,8 +34,8 @@ export function Login() {
       setLoadingEntrar(true);
       const data = await entrarService(nick, codigoSala);
 
-      localStorage.setItem("codigoJogador", data.codigoJogador);
-      localStorage.setItem("nick", nick);
+      sessionStorage.setItem("codigoJogador", data.codigoJogador);
+      sessionStorage.setItem("nick", nick);
 
       navigate(`/sala/${data.codigoSala}`, {
         state: { criar: false }

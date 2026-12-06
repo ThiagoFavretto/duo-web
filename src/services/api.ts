@@ -23,7 +23,7 @@ api.interceptors.response.use(
 );
 
 api.interceptors.request.use((config) => {
-  const codigoJogador = localStorage.getItem("codigoJogador");
+  const codigoJogador = sessionStorage.getItem("codigoJogador");
 
   if (codigoJogador) {
     config.headers["codigoJogador"] = codigoJogador;

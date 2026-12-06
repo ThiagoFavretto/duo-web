@@ -1,7 +1,7 @@
 import { Navigate } from "react-router-dom";
 
 export function PrivateRoute({ children }) {
-  const nick = localStorage.getItem("nick");
+  const nick = sessionStorage.getItem("nick");
 
   if (!nick) {
     return <Navigate to="/" replace />;
