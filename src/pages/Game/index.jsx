@@ -20,12 +20,14 @@ import { Carta } from "../../components/Carta";
 import { Modal, Botao } from "../../components/Modal";
 import { Confete } from "../../components/Confete";
 import { AvatarCronometro } from "../../components/Cronometro";
-import { useRestante, corDoTempo } from "../../hooks/useRestante";
+import { useRestante, useCronometro, corDoTempo } from "../../hooks/useRestante";
 import {
   comecarService,
   jogarCarta,
   comprarCartaService,
-  escolherCorService
+  escolherCorService,
+  duoService,
+  contestarService
 } from "../../services/GameService";
 import { tocar, somAtivo, definirSom, destravarAudio } from "../../services/sons";
 import { mostrarToast } from "../../services/toast";
@@ -94,12 +96,12 @@ function centroDe(origem) {
    PEQUENOS COMPONENTES
 ======================= */
 
-function BarraTempo({ ativo, prazo, total }) {
-  const restante = useRestante(ativo ? prazo : null);
-  const fracao = ativo && prazo ? Math.min(1, restante / total) : 0;
+// Barra de tempo: escondida até faltarem 5 segundos
+function BarraTempo({ ativo, prazo }) {
+  const { visivel, fracao } = useCronometro(ativo, prazo);
 
   return (
-    <S.BarraTempo $visivel={ativo}>
+    <S.BarraTempo $visivel={visivel}>
       <div style={{ width: `${fracao * 100}%`, background: corDoTempo(fracao) }} />
     </S.BarraTempo>
   );
@@ -192,9 +194,9 @@ export function Game() {
 
   /* ---------- efeitos visuais ---------- */
 
-  function mostrarBanner(texto, { icone = null, fundo, duracao = 2000 } = {}) {
+  function mostrarBanner(texto, { icone = null, fundo, cor, duracao = 2000 } = {}) {
     const id = novoId();
-    setBanner({ id, texto, icone, fundo, duracao });
+    setBanner({ id, texto, icone, fundo, cor, duracao });
     setTimeout(() => setBanner((b) => (b && b.id === id ? null : b)), duracao);
   }
 
@@ -419,6 +421,40 @@ export function Game() {
         break;
       }
 
+      case "duo":
+        tocar("duo");
+        efeitoNoAssento(autor, "duo", "DUO!");
+        mostrarBanner(souEu ? "Você gritou DUO!" : `${nomeDe(autor, estado)} gritou DUO!`, {
+          fundo: "linear-gradient(180deg, rgba(255,224,102,0.97), rgba(245,183,0,0.97))",
+          cor: "#1c2620",
+          duracao: 1600
+        });
+        break;
+
+      case "contestou": {
+        tocar("contestar");
+        voar({
+          de: elemento("baralho"),
+          para: elemento(acao.alvo),
+          quantidade: acao.quantidade,
+          tamanho: tamanho * 0.8,
+          escalaInicial: 1,
+          escalaFinal: acao.alvo === eu ? 1 : 0.35
+        });
+        setTimeout(() => tocar("comprar", acao.quantidade), 250);
+        efeitoNoAssento(acao.alvo, "mais", `+${acao.quantidade}`);
+
+        const alvo = nomeDe(acao.alvo, estado);
+        const quem = nomeDe(autor, estado);
+        mostrarBanner(
+          acao.alvo === eu
+            ? `${quem} te pegou! Você não gritou DUO e comprou ${acao.quantidade}`
+            : `${quem} contestou! ${alvo} não gritou DUO e comprou ${acao.quantidade}`,
+          { fundo: "linear-gradient(180deg, rgba(229,57,53,0.95), rgba(158,11,11,0.95))", duracao: 2400 }
+        );
+        break;
+      }
+
       case "saiu":
         sincronizarTopo(estado.cartaMesa);
         tocar("sair");
@@ -523,10 +559,10 @@ export function Game() {
 
   const jogadoresMesa = mesa?.jogadores || [];
   const listaBase = lobby.length ? lobby : jogadoresMesa;
-  const jogadores = listaBase.map((j) => ({
-    ...j,
-    cartas: jogadoresMesa.find((m) => m.id === j.id)?.cartasJogadorRestante ?? 0
-  }));
+  const jogadores = listaBase.map((j) => {
+    const naMesa = jogadoresMesa.find((m) => m.id === j.id);
+    return { ...j, cartas: naMesa?.cartasJogadorRestante ?? 0, duo: !!naMesa?.duo };
+  });
 
   const meuIndice = jogadores.findIndex((j) => j.id === eu);
   const adversarios =
@@ -544,7 +580,8 @@ export function Game() {
   const escolhendoCor = emJogo && mesa.jogadorAtual === eu && mesa.status === "coringa";
   const vezMinhaQualquer = minhaVez || escolhendoCor;
   const nomeAtual = emJogo ? nomeDe(mesa.jogadorAtual) : "";
-  const total = mesa?.tempoTotal || 5000;
+  const euNaMesa = jogadoresMesa.find((j) => j.id === eu);
+  const duoPendente = emJogo ? mesa.duoPendente : null;
 
   // Cartas se ajustam à tela para a mesa não sobrepor os assentos
   const tMao = Math.round(Math.max(56, Math.min(config.mao, larguraTela < 600 ? 72 : 999, alturaTela * 0.16)));
@@ -557,6 +594,13 @@ export function Game() {
     if (c.valor === "coringa" || c.valor === "+4") return true;
     return c.cor === cartaTopo.cor || c.valor === cartaTopo.valor;
   }
+
+  // DUO: com 1 carta (antes de ser contestado) ou com 2 cartas na vez, podendo jogar uma delas
+  const podeGritarDuo =
+    emJogo &&
+    !euNaMesa?.duo &&
+    ((mao.length === 1 && duoPendente === eu) || (mao.length === 2 && minhaVez && mao.some(podeJogar)));
+  const podeContestar = !!duoPendente && duoPendente !== eu && jogadoresMesa.some((j) => j.id === duoPendente);
 
   // Leque da mão: sobrepõe as cartas para caber na tela
   const n = mao.length;
@@ -616,6 +660,24 @@ export function Game() {
       await comprarCartaService(codigoSala);
     } catch {
       // erro já exibido
+    }
+  }
+
+  async function handleDuo() {
+    destravarAudio();
+    try {
+      await duoService(codigoSala);
+    } catch {
+      // erro já exibido
+    }
+  }
+
+  async function handleContestar() {
+    destravarAudio();
+    try {
+      await contestarService(codigoSala);
+    } catch {
+      // alguém foi mais rápido: o servidor já resolveu
     }
   }
 
@@ -715,11 +777,15 @@ export function Game() {
               $vez={ehVez && !alvoPendente}
               $alvo={alvoPendente}
             >
-              <AvatarCronometro nick={j.nick} tamanho={52} prazo={prazo} total={total} ativo={ehVez} />
+              <AvatarCronometro nick={j.nick} tamanho={52} prazo={prazo} ativo={ehVez} />
               <S.NomeAssento>
                 {j.host && <FaCrown title="Host" />}
                 <span>{j.nick}</span>
-                {mesa && <S.ContadorCartas $alerta={emJogo && j.cartas === 1}>{emJogo && j.cartas === 1 ? "DUO!" : j.cartas}</S.ContadorCartas>}
+                {mesa && (
+                  <S.ContadorCartas $alerta={emJogo && j.cartas === 1} $duo={emJogo && j.cartas === 1 && j.duo}>
+                    {emJogo && j.cartas === 1 && j.duo ? "DUO!" : j.cartas}
+                  </S.ContadorCartas>
+                )}
               </S.NomeAssento>
 
               {mesa && visiveis > 0 && (
@@ -818,12 +884,18 @@ export function Game() {
                 />
               ))}
             </S.Roda>
-            <BarraTempo ativo prazo={prazo} total={total} />
+            <BarraTempo ativo prazo={prazo} />
           </S.SeletorCor>
         )}
 
+        {podeContestar && (
+          <S.BotaoContestar onClick={handleContestar}>
+            Contestar {nomeDe(duoPendente)}! <small>não gritou DUO</small>
+          </S.BotaoContestar>
+        )}
+
         {banner && (
-          <S.Banner key={banner.id} $fundo={banner.fundo} $duracao={banner.duracao}>
+          <S.Banner key={banner.id} $fundo={banner.fundo} $duracao={banner.duracao} style={banner.cor ? { color: banner.cor, textShadow: "none" } : undefined}>
             {banner.icone}
             {banner.texto}
           </S.Banner>
@@ -831,17 +903,27 @@ export function Game() {
       </S.Mesa>
 
       <S.AreaJogador>
-        <BarraTempo ativo={vezMinhaQualquer} prazo={prazo} total={total} />
+        <BarraTempo ativo={vezMinhaQualquer} prazo={prazo} />
         <Tique ativo={vezMinhaQualquer} prazo={prazo} />
+
+        {podeGritarDuo && (
+          <S.BotaoDuo onClick={handleDuo} title="Gritar DUO">
+            DUO!
+          </S.BotaoDuo>
+        )}
 
         <S.LinhaJogador
           style={{ position: "relative" }}
           $vez={vezMinhaQualquer && acumulador === 0}
           $alvo={minhaVez && acumulador > 0}
         >
-          <AvatarCronometro nick={meuNick} tamanho={40} prazo={prazo} total={total} ativo={vezMinhaQualquer} />
+          <AvatarCronometro nick={meuNick} tamanho={40} prazo={prazo} ativo={vezMinhaQualquer} />
           <strong>{meuNick}</strong>
-          {mesa && <S.ContadorCartas $alerta={emJogo && mao.length === 1}>{emJogo && mao.length === 1 ? "DUO!" : mao.length}</S.ContadorCartas>}
+          {mesa && (
+            <S.ContadorCartas $alerta={emJogo && mao.length === 1} $duo={emJogo && mao.length === 1 && euNaMesa?.duo}>
+              {emJogo && mao.length === 1 && euNaMesa?.duo ? "DUO!" : mao.length}
+            </S.ContadorCartas>
+          )}
           {mesa && (
             <S.BotaoIcone onClick={alternarOrdem} title="Ordenar cartas" style={{ width: 32, height: 32 }}>
               <MdSort />

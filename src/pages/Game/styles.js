@@ -232,8 +232,8 @@ export const ContadorCartas = styled.span`
   height: 22px;
   padding: 0 7px;
   border-radius: 999px;
-  background: ${({ $alerta }) => ($alerta ? "#ef4444" : "rgba(255,255,255,0.92)")};
-  color: ${({ $alerta }) => ($alerta ? "#fff" : "#1c2620")};
+  background: ${({ $alerta, $duo }) => ($duo ? "linear-gradient(180deg, #ffe066, #f5b700)" : $alerta ? "#ef4444" : "rgba(255,255,255,0.92)")};
+  color: ${({ $alerta, $duo }) => ($alerta && !$duo ? "#fff" : "#1c2620")};
   font-size: 12px;
   font-weight: 900;
   display: inline-flex;
@@ -279,6 +279,18 @@ export const EfeitoAssento = styled.div`
     border-radius: 999px;
     font-size: 22px;
     background: ${$tipo === "mais" ? "linear-gradient(180deg, #ff5a5a, #c62828)" : "linear-gradient(180deg, #34d27b, #1f9d55)"};
+    box-shadow: 0 6px 16px rgba(0,0,0,0.45);
+    animation: ${subir} 1.6s ease both;
+  `}
+
+  ${({ $tipo }) => $tipo === "duo" && css`
+    top: 0;
+    padding: 6px 16px;
+    border-radius: 999px;
+    font-size: 24px;
+    letter-spacing: 2px;
+    color: #1c2620;
+    background: linear-gradient(180deg, #ffe066, #f5b700);
     box-shadow: 0 6px 16px rgba(0,0,0,0.45);
     animation: ${subir} 1.6s ease both;
   `}
@@ -847,5 +859,65 @@ export const Alternar = styled.button`
       background: #fff;
       transition: left 0.2s;
     }
+  }
+`;
+
+/* =======================
+   BOTÕES DUO / CONTESTAR
+======================= */
+
+const surgirBotao = keyframes`
+  0% { transform: translate(-50%, 30px) scale(0.6); opacity: 0; }
+  70% { transform: translate(-50%, -4px) scale(1.06); opacity: 1; }
+  100% { transform: translate(-50%, 0) scale(1); opacity: 1; }
+`;
+
+const pulsarBotao = keyframes`
+  0%, 100% { box-shadow: 0 8px 22px rgba(0,0,0,0.45), 0 0 0 0 var(--brilho); }
+  50% { box-shadow: 0 8px 22px rgba(0,0,0,0.45), 0 0 0 12px transparent; }
+`;
+
+const botaoFlutuante = css`
+  position: absolute;
+  left: 50%;
+  z-index: 30;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  border: 3px solid #fff;
+  border-radius: 999px;
+  font-weight: 900;
+  cursor: pointer;
+  white-space: nowrap;
+  text-shadow: 0 2px 2px rgba(0,0,0,0.25);
+  animation: ${surgirBotao} 0.35s cubic-bezier(.2,.9,.3,1.2) both, ${pulsarBotao} 1s ease-in-out 0.35s infinite;
+
+  &:active { filter: brightness(0.92); }
+`;
+
+export const BotaoDuo = styled.button`
+  ${botaoFlutuante}
+  --brilho: rgba(255, 210, 0, 0.8);
+  bottom: calc(100% + 6px);
+  padding: 10px 30px;
+  font-size: 28px;
+  letter-spacing: 4px;
+  color: #1c2620;
+  background: linear-gradient(180deg, #ffe066, #f5b700);
+`;
+
+export const BotaoContestar = styled.button`
+  ${botaoFlutuante}
+  --brilho: rgba(239, 68, 68, 0.85);
+  bottom: 76px;
+  padding: 10px 22px;
+  font-size: 18px;
+  color: #fff;
+  background: linear-gradient(180deg, #ff5a5a, #c62828);
+
+  small {
+    font-size: 12px;
+    font-weight: 700;
+    opacity: 0.9;
   }
 `;

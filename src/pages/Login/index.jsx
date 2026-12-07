@@ -117,7 +117,7 @@ export function Login() {
           </S.Bloco>
         </S.Painel>
 
-        <S.Rodape>A partir de 2 jogadores · 5 segundos por jogada</S.Rodape>
+        <S.Rodape>A partir de 2 jogadores · 10 segundos por jogada</S.Rodape>
       </S.Conteudo>
     </S.Container>
   );

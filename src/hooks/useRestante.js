@@ -1,5 +1,8 @@
 import { useEffect, useState } from "react";
 
+// O cronômetro só aparece nos últimos 5 segundos da jogada
+export const JANELA_VISIVEL = 5000;
+
 // Milissegundos restantes até `prazo` (timestamp local), atualizado a cada 100ms
 export function useRestante(prazo) {
   const [agora, setAgora] = useState(() => Date.now());
@@ -11,6 +14,14 @@ export function useRestante(prazo) {
   }, [prazo]);
 
   return prazo ? Math.max(0, prazo - agora) : 0;
+}
+
+// Estado do cronômetro visível: escondido até faltar JANELA_VISIVEL
+export function useCronometro(ativo, prazo) {
+  const restante = useRestante(ativo ? prazo : null);
+  const visivel = !!(ativo && prazo && restante <= JANELA_VISIVEL);
+  const fracao = visivel ? Math.min(1, restante / JANELA_VISIVEL) : 0;
+  return { restante, visivel, fracao };
 }
 
 export function corDoTempo(fracao) {

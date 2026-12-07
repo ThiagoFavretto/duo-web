@@ -141,6 +141,16 @@ const efeitos = {
   sair() {
     tom(660, 0.12, { volume: 0.15, ate: 330 });
   },
+  // grito de DUO: dois acordes rápidos e brilhantes
+  duo() {
+    [784, 988, 1175].forEach((f) => tom(f, 0.14, { tipo: "triangle", volume: 0.16 }));
+    [988, 1245, 1480].forEach((f) => tom(f, 0.32, { tipo: "triangle", volume: 0.16, inicio: 0.15 }));
+  },
+  // contestação: buzina grave
+  contestar() {
+    tom(330, 0.16, { tipo: "sawtooth", volume: 0.14 });
+    tom(220, 0.38, { tipo: "sawtooth", volume: 0.14, inicio: 0.15 });
+  },
   erro() {
     tom(180, 0.16, { tipo: "square", volume: 0.08 });
   },

@@ -15,6 +15,16 @@ export async function escolherCorService(codigoSala: string, cor: string) {
   return response.data;
 }
 
+export async function duoService(codigoSala: string) {
+  const response = await api.post("/game/duo", { codigoSala });
+  return response.data;
+}
+
+export async function contestarService(codigoSala: string) {
+  const response = await api.post("/game/contestar", { codigoSala });
+  return response.data;
+}
+
 export async function comprarCartaService(codigoSala: string) {
   const response = await api.get(`/game/comprarCarta/${codigoSala}`);
   return response.data;

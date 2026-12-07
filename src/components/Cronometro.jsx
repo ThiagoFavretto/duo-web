@@ -1,6 +1,6 @@
 import styled, { css, keyframes } from "styled-components";
 import { corDoJogador } from "../styles/tema";
-import { useRestante, corDoTempo } from "../hooks/useRestante";
+import { useCronometro, corDoTempo } from "../hooks/useRestante";
 
 const pulsar = keyframes`
   0%, 100% { transform: scale(1); }
@@ -41,16 +41,16 @@ const Circulo = styled.div`
 `;
 
 // Avatar redondo com o anel do cronômetro em volta quando é a vez do jogador
-export function AvatarCronometro({ nick, tamanho = 56, prazo, total = 5000, ativo }) {
-  const restante = useRestante(ativo ? prazo : null);
-  const fracao = ativo && prazo ? Math.min(1, restante / total) : 0;
+// O anel só aparece nos últimos 5 segundos; antes disso não há indicação de tempo
+export function AvatarCronometro({ nick, tamanho = 56, prazo, ativo }) {
+  const { restante, visivel, fracao } = useCronometro(ativo, prazo);
 
   const espessura = Math.max(4, tamanho * 0.09);
   const raio = (tamanho - espessura) / 2;
   const circunferencia = 2 * Math.PI * raio;
 
   return (
-    <Caixa $t={tamanho} $urgente={ativo && restante > 0 && restante < 1500}>
+    <Caixa $t={tamanho} $urgente={visivel && restante > 0 && restante < 1500}>
       <Circulo $t={tamanho} $borda={espessura + 2} $cor={corDoJogador(nick)}>
         {(nick || "?").trim().charAt(0)}
       </Circulo>
@@ -63,7 +63,7 @@ export function AvatarCronometro({ nick, tamanho = 56, prazo, total = 5000, ativ
           stroke="rgba(255,255,255,0.18)"
           strokeWidth={espessura}
         />
-        {ativo && (
+        {visivel && (
           <circle
             cx={tamanho / 2}
             cy={tamanho / 2}
