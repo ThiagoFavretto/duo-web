@@ -1,4 +1,6 @@
 import axios from "axios";
+import { mostrarToast } from "./toast";
+import { tocar } from "./sons";
 
 export const api = axios.create({
   baseURL: import.meta.env.VITE_BASE,
@@ -14,10 +16,11 @@ api.interceptors.response.use(
     const message =
       error.response?.data?.erro ||
       error.response?.data?.message ||
-      error.response?.data ||
-      error.message ||
+      (typeof error.response?.data === "string" ? error.response.data : null) ||
+      (error.code === "ERR_NETWORK" ? "Sem conexão com o servidor" : error.message) ||
       "Erro inesperado";
-    alert(message);
+    tocar("erro");
+    mostrarToast(String(message), "erro");
     return Promise.reject(error);
   }
 );

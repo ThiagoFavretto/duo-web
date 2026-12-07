@@ -10,6 +10,11 @@ export async function jogarCarta(codigoSala: string, carta: any) {
   return response.data;
 }
 
+export async function escolherCorService(codigoSala: string, cor: string) {
+  const response = await api.post("/game/escolherCor", { codigoSala, cor });
+  return response.data;
+}
+
 export async function comprarCartaService(codigoSala: string) {
   const response = await api.get(`/game/comprarCarta/${codigoSala}`);
   return response.data;
